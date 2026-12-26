@@ -1,6 +1,6 @@
 // Procedural 16x16 block textures (DataArrayTexture) + a prop atlas canvas.
 import * as THREE from 'three';
-import {rng,hex,clamp,vnoise} from './core.js';
+import {rng,hex,clamp,vnoise} from './core.js?v=7a9d0426';
 
 export const LAYERS=[]; const LNAME={};
 function px16(fn,seed){const d=new Uint8Array(16*16*4);const r=rng(seed||7);
@@ -79,10 +79,11 @@ export function makeBlockTexture(){
 // ---------- prop atlas ----------
 const AS=2048; export const atlasCanvas=document.createElement('canvas'); atlasCanvas.width=atlasCanvas.height=AS;
 const actx=atlasCanvas.getContext('2d'); actx.imageSmoothingEnabled=false;
-let sx=0,sy=0,sh=0; const PAD=4; const cache={};
+const shelves=[]; let sy=0; export const atlasUse=()=>[sy,shelves.length,shelves.reduce((a,s)=>a+s.u,0)/(AS*AS)]; const PAD=4; const cache={};
 // rect(key,w,h,paint(ctx,w,h)) -> {u0,v0,u1,v1}
 export function rect(key,w,h,paint){ if(cache[key])return cache[key];
-  if(sx+w+PAD*2>AS){sx=0;sy+=sh;sh=0;} const x=sx+PAD,y=sy+PAD; sx+=w+PAD*2; sh=Math.max(sh,h+PAD*2); if(sy+sh>AS) throw new Error('atlas full');
+  // every new picture goes on the shelf it fits best, so little space is wasted
+  const W=w+PAD*2,H=h+PAD*2; let S=null; for(const s of shelves) if(s.x+W<=AS&&s.h>=H&&(H>=s.h*0.62||H>=s.h-12)&&(!S||s.h<S.h)) S=s; if(!S){ const nh=Math.min(AS-sy,Math.ceil(H/8)*8); if(nh>=H){ S={y:sy,h:nh,x:0,u:0}; sy+=nh; shelves.push(S); } else for(const s of shelves) if(s.x+W<=AS&&s.h>=H&&(!S||s.h<S.h)) S=s; if(!S) throw new Error('atlas full'); } const x=S.x+PAD,y=S.y+PAD; S.x+=W; S.u+=W*H;
   const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.imageSmoothingEnabled=false;paint(g,w,h);
   // padded edges
   actx.drawImage(c,0,0,1,h,x-PAD,y,PAD,h);actx.drawImage(c,w-1,0,1,h,x+w,y,PAD,h);

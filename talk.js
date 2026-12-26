@@ -1,7 +1,7 @@
 // All talking goes through one tiny bubble above the speaker's head. Only one line is ever on screen, it always clears itself, and it keeps off people's faces.
 import * as THREE from 'three';
-import {C,FY} from './ctx.js';
-import {clamp,lerp} from './core.js';
+import {C,FY} from './ctx.js?v=7a9d0426';
+import {clamp,lerp} from './core.js?v=7a9d0426';
 const $=id=>document.getElementById(id); const v=new THREE.Vector3(),q=new THREE.Vector3(),pj=new THREE.Matrix4();
 let L=null,next=null,vt=0,ducked=false,scene=null; const met=new Set();   // L is the line on screen: kind 'story' or 'chat'
 const box={w:0,h:0,x:0,y:0,side:0,shot:0,t:0,on:false}; let el,nm,tx,view='';

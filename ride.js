@@ -1,12 +1,12 @@
 // Riding Biscuit: the gallop down the kitchen, and the tunnel between restaurants.
 import * as THREE from 'three';
-import {C,FY,PI} from './ctx.js';
-import {LU} from './world.js';
-import {mount,gatorSet} from './fight.js';
-import {D,cine,line,put,hide,tip,fade} from './director.js';
-import {dyn} from './props.js';
-import {sign} from './map.js';
-import {clamp,clamp01,lerp,smooth,hash,angDiff,rng} from './core.js';
+import {C,FY,PI} from './ctx.js?v=7a9d0426';
+import {LU} from './world.js?v=7a9d0426';
+import {mount,gatorSet} from './fight.js?v=7a9d0426';
+import {D,cine,line,put,hide,tip,fade} from './director.js?v=7a9d0426';
+import {dyn} from './props.js?v=7a9d0426';
+import {sign} from './map.js?v=7a9d0426';
+import {clamp,clamp01,lerp,smooth,hash,angDiff,rng} from './core.js?v=7a9d0426';
 // ---------- a smooth path by distance ----------
 function curve(P){ const pts=[],N=14; const g=i=>P[clamp(i,0,P.length-1)]; for(let i=0;i<P.length-1;i++) for(let k=0;k<N;k++){ const u=k/N,a=g(i-1),b=g(i),c=g(i+1),d=g(i+2); pts.push([0,1].map(j=>0.5*((2*b[j])+(-a[j]+c[j])*u+(2*a[j]-5*b[j]+4*c[j]-d[j])*u*u+(-a[j]+3*b[j]-3*c[j]+d[j])*u*u*u))); } pts.push(P[P.length-1]); const L=[0]; for(let i=1;i<pts.length;i++) L.push(L[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1])); return {len:L[L.length-1],at(s){ s=clamp(s,0,this.len-0.001); let i=1; while(L[i]<s) i++; const u=(s-L[i-1])/(L[i]-L[i-1]); return [lerp(pts[i-1][0],pts[i][0],u),lerp(pts[i-1][1],pts[i][1],u)]; }}; }
 export function rail(s,c,off=0){ const g=C.gator,a=c.at(s),f=c.at(s+1.3),b=c.at(s-1.6); const y1=Math.atan2(f[0]-a[0],f[1]-a[1]),y0=Math.atan2(a[0]-b[0],a[1]-b[1]); g.x=a[0]; g.z=a[1]+off; g.yaw=y1; g.bend=clamp(angDiff(y0,y1)*1.1,-1,1); C.P1.x=g.x; C.P1.z=g.z; C.P1.yaw=y1; }
@@ -20,7 +20,7 @@ let R=null; export function* gallop(){ const S=C.S,P1=C.P1,g=C.gator; S.mode='ri
   yield dt=>{ v=lerp(v,9.2,1-Math.exp(-dt*1.6)); s+=v*dt; const k=C.inp.keys; const ix=clamp(C.inp.x+(k.d||k.arrowright?1:0)-(k.a||k.arrowleft?1:0),-1,1); mz=lerp(mz,ix,1-Math.exp(-dt*6)); const fr=1-smooth((g.x-64)/6); off=clamp(off+mz*dt*4.6,-1.15,1.45)*1; off=lerp(0,off,Math.max(fr,0)); st(dt); g.yaw-=mz*0.22*fr; g.roll=mz*0.12; for(const n of ['bobby','cookA']){ const a=C.X[n],d=a.x-g.x; if(d<9&&d>-2&&!a.dodge){ a.dodge=true; a.act='flail'; a.face='o'; if(n==='bobby') C.say(a,'¡POR ESO LE DIJE!',2.2,{shout:1}); } if(a.dodge) a.z=Math.min(n==='bobby'?32.75:32.6,a.z+dt*5.5); } for(const T of towers){ if(!T.hit&&Math.abs(T.g.position.x-g.x-1.4)<1.2&&Math.abs(T.g.position.z-g.z)<1.05){ T.hit=1; T.g.visible=false; C.A.fx.crash(1); C.A.fx.clang(0.7); C.shake(0.5); C.bits(T.g.position.x,FY+0.9,T.g.position.z,[[0.95,0.95,0.92],[0.2,0.4,0.75],[0.75,0.2,0.2]],26,0.14); } } if(Math.random()<dt*2) C.A.fx.clink(0.8); return g.x>75.4; };
   C.A.fx.roar(1.2); C.slowmo(0.9,0.25); C.A.fx.warp(1); $h(null); let e=0; yield dt=>{ s+=v*dt; e+=dt; st(dt); g.y=FY+Math.sin(clamp01(e/0.55)*PI*0.5)*0.9; g.pitch=-0.18; C.post.warp=clamp01(e/0.5); C.post.flash=smooth((e-0.35)/0.2)*0.9; return g.x>80.4; };
   S.camFn=null; g.pitch=0; g.y=FY; towers.forEach(T=>T.g.visible=false); C.X.bobby.dodge=C.X.cookA.dodge=false; }
-const $h=t=>{ const e=C.$('hint'); if(t){ e.textContent=t; e.classList.remove('gone'); } else e.classList.add('gone'); }; C.hint=$h;
+const $h=t=>{ const e=C.$('hint'); if(t){ e.textContent=t; e.classList.remove('gone'); } else e.classList.add('gone'); }; let hT=0; C.hint=(t,d)=>{ clearTimeout(hT); $h(t); if(t&&d) hT=setTimeout(()=>$h(null),d*1000); };
 
 // ---------- the tunnel ----------
 let T; const TY=120;

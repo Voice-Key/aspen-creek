@@ -1,10 +1,10 @@
 // Jointed humanoid rig (elbows, knees, waist, chest) built from the episode skins, plus the Actor that walks, works and talks.
 import * as THREE from 'three';
-import {paintSkin,paintFace,regions,skinTex,solidCanvas,boxGeo,PX} from './models.js';
-import {entityMaterial,lightAt} from './world.js';
-import {GAITS,gaitPose,strideFor} from './gait.js';
-import {clamp,lerp,angDiff,hash} from './core.js';
-export const FY=14;
+import {paintSkin,paintFace,regions,skinTex,solidCanvas,boxGeo,PX} from './models.js?v=7a9d0426';
+import {entityMaterial,lightAt} from './world.js?v=7a9d0426';
+import {GAITS,gaitPose,strideFor} from './gait.js?v=7a9d0426';
+import {clamp,lerp,angDiff,hash} from './core.js?v=7a9d0426';
+export const FY=14; const LE=new THREE.Euler();
 
 const E=0.04; const uvr=(x,y,w,h)=>({u0:(x+E)/64,v0:1-(y+h-E)/64,u1:(x+w-E)/64,v1:1-(y+E)/64}); // inset so neighbouring texels never bleed into the seams
 // one horizontal slice (rows r0..r1 of 12) of a skin limb/body box
@@ -28,16 +28,16 @@ export function makeRig(S){
   let tail=null; if(S.ponytail){ const g=G(head,0,6.2,-4.6); extra(2.2,1.2,1.6,'#8a2f2f',0,0,-0.3,0,g); extra(2.4,6.5,2,S.hair,0,-3.4,-0.9,0.12,g); tail=g; }
   if(S.longHair){ const g=G(head,0,1.2,-4.1); extra(8.6,6.2,1.3,S.hair,0,-2.6,-0.2,0,g); tail=g; }
   if(S.capBrim) extra(8.4,0.8,3.2,S.cap,0,6.4,5.6,0.06,head);
-  const arms={},elbows={},hands={},legs={},knees={};
+  const arms={},elbows={},hands={},legs={},knees={},ankles={};
   for(const [k,x,u,v] of [['R',-6,40,16],['L',6,32,48]]){ const a=G(chest,x,4,0,'ZYX'); arms[k]=a; M(a,slice(4,4,u,v,0,6),-1); const e=G(a,0,-4,0); elbows[k]=e; M(e,slice(4,4,u,v,6,12),-3); const f=M(a,slice(4,4,u,v,5,7,-0.16),-4); f.scale.y=1.8; e.userData.fill=f; hands[k]=G(e,0,-5.4,0); }
-  for(const [k,x,u,v] of [['R',-2,0,16],['L',2,16,48]]){ const a=G(hips,x,0,0,'XYZ'); legs[k]=a; M(a,slice(4,4,u,v,0,6),-3); const e=G(a,0,-6,0); knees[k]=e; M(e,slice(4,4,u,v,6,12),-3); const f=M(a,slice(4,4,u,v,5,7,-0.16),-6); f.scale.y=1.8; e.userData.fill=f; }
-  root.traverse(o=>{ if(o.isMesh) o.layers.enable(1); }); root.userData={spec:S,hips,torso,chest,head,arms,elbows,hands,legs,knees,tail,faces,headMat,mats,face:'n'};
+  for(const [k,x,u,v] of [['R',-2,0,16],['L',2,16,48]]){ const a=G(hips,x,0,0,'XYZ'); legs[k]=a; M(a,slice(4,4,u,v,0,6),-3); const e=G(a,0,-6,0); knees[k]=e; M(e,slice(4,4,u,v,6,10),-2); const an=G(e,0,-4,0); ankles[k]=an; const ft=M(an,slice(4,4,u,v,10,12,0.12),-1); ft.scale.z=1.32; ft.position.z=0.55*PX; const f=M(a,slice(4,4,u,v,5,7,-0.16),-6); f.scale.y=1.8; e.userData.fill=f; }
+  root.traverse(o=>{ if(o.isMesh) o.layers.enable(1); }); root.userData={spec:S,hips,torso,chest,head,arms,elbows,hands,legs,knees,ankles,tail,faces,headMat,mats,face:'n'};
   return root; }
 
 export function applyPose(rig,P){ const U=rig.userData;
   U.hips.position.set(P.hipsPos[0],12*PX+P.hipsPos[1],P.hipsPos[2]); U.hips.rotation.set(...P.hipsRot); U.torso.rotation.set(...P.torso); U.chest.rotation.set(...P.chest); U.head.rotation.set(...P.head);
   for(const k of ['R','L']){ U.arms[k].rotation.set(...P['arm'+k]); U.elbows[k].rotation.x=-P['elbow'+k]; U.elbows[k].userData.fill.rotation.x=-P['elbow'+k]/2;
-    U.legs[k].rotation.set(...P['leg'+k]); U.knees[k].rotation.x=P['knee'+k]; U.knees[k].userData.fill.rotation.x=P['knee'+k]/2; }
+    U.legs[k].rotation.set(...P['leg'+k]); U.knees[k].rotation.x=P['knee'+k]; U.ankles[k].rotation.x=P['ankle'+k]||0; U.knees[k].userData.fill.rotation.x=P['knee'+k]/2; }
   if(U.tail) U.tail.rotation.x=(P.flap?P.flap[0]*0.8:0); }
 export function setFace(rig,e){ const U=rig.userData; if(U.face!==e){U.face=e;U.headMat.uniforms.uTex.value=U.faces[e];} }
 
@@ -88,6 +88,9 @@ export const ACTS={
   flail:(t,P)=>{P.armR=[-1.4+0.9*S(t*13),0,-1.5+0.5*S(t*9)];P.armL=[-1.4+0.9*S(t*12+1),0,1.5+0.5*S(t*10)];P.elbowR=0.4;P.elbowL=0.4;P.legR=[-0.4+0.7*S(t*11),0,-0.25];P.legL=[-0.4-0.7*S(t*11),0,0.25];P.kneeR=0.7;P.kneeL=0.7;},
   down:(t,P)=>{P.armR=[-0.4,0,-1.15];P.armL=[-0.4,0,1.15];P.elbowR=0.3;P.elbowL=0.3;P.legR=[-0.28,0,-0.24];P.legL=[-0.10,0,0.24];P.kneeR=0.42;P.kneeL=0.18;P.head[0]=0.16;},
   ride:(t,P)=>{const b=S(t*9);P.hipsPos=[0,0.03*b,0];P.torso=[0.44+0.05*b,0,0];P.chest=[0.10,0,0];P.head=[-0.40,P.head[1],0];P.legR=[-0.62,0,-1.02];P.legL=[-0.62,0,1.02];P.kneeR=P.kneeL=0.9;P.armR=[-1.02+0.06*b,0.1,0.02];P.armL=[-1.02+0.06*b,-0.1,-0.02];P.elbowR=P.elbowL=0.28;},
+  lift:(t,P)=>{P.armR=[-2.95+0.04*S(t*7),0.0,-0.10];P.armL=[-2.95+0.04*S(t*7+1),0.0,0.10];P.elbowR=0.22;P.elbowL=0.22;P.chest[1]*=0.3;P.head[0]-=0.05;},
+  guard:(t,P)=>{P.armR=[-0.95+0.04*S(t*5),0.35,-0.05];P.elbowR=1.75;P.armL=[-1.15+0.04*S(t*5+1),-0.35,0.05];P.elbowL=1.55;P.torso[0]+=0.10;P.chest[1]+=0.22;P.head[0]-=0.02;},
+  scared:(t,P)=>{P.armR=[-2.6+0.3*S(t*14),0,-0.5];P.armL=[-2.6+0.3*S(t*14+2),0,0.5];P.elbowR=0.7;P.elbowL=0.7;P.head[0]-=0.12;},
   brace:(t,P)=>{P.armR=[-1.0+0.04*S(t*9),0.35,-0.35];P.elbowR=1.0;P.armL=[-1.05+0.04*S(t*8),-0.35,0.35];P.elbowL=0.95;P.torso[0]+=0.14;P.torso[1]+=0.12;P.hipsPos[1]-=0.02;},
 };
 const UP=['torso','chest','head','armR','armL']; const J1=['elbowR','elbowL'];
@@ -110,13 +113,13 @@ export class Actor{
     this.phi+=this.v/this.scale*dt/(2*strideFor(this.gait,this.v/this.scale));
     const nx=this.x+Math.sin(this.yaw)*this.v*dt,nz=this.z+Math.cos(this.yaw)*this.v*dt; this.x=nx;this.z=nz; }
   pose(dt,t){ const rig=this.rig,U=rig.userData;
-    const P=gaitPose(this.gait,{dist:0,speed:this.v/this.scale,t,seed:this.seed,phi:this.phi,turn:0}); const f=ACTS[this.act]; if(f) f(t+this.seed,P);
+    const P=gaitPose(this.gait,{dist:0,speed:this.v/this.scale,t,seed:this.seed,phi:this.phi,turn:0}); const f=ACTS[this.act]; if(f){ const l0=P.legR,l1=P.legL; f(t+this.seed,P); if(P.legR!==l0&&!P.footR) P.ankleR=clamp(0.10-(P.legR[0]+P.kneeR)*0.35,-0.5,0.7); if(P.legL!==l1&&!P.footL) P.ankleL=clamp(0.10-(P.legL[0]+P.kneeL)*0.35,-0.5,0.7); }
     if(this.talk>0){ const u=t*6+this.seed; P.head[0]+=0.05*S(u); P.head[2]+=0.04*S(u*0.53); }
     if(this.look){ const hy=1.65*this.scale; const dx=this.look[0]-this.x,dz=this.look[2]-this.z; const yw=angDiff(this.yaw,Math.atan2(dx,dz)),pt=-Math.atan2(this.look[1]-(this.y+hy),Math.hypot(dx,dz)); if(Math.abs(yw)<2.1){ P.head[1]=clamp(yw,-1.05,1.05)-P.chest[1]; P.head[0]=clamp(pt,-0.5,0.5)-P.torso[0]; } }
     // ease every upper-body joint so changes of action never snap
     if(!this.smooth){this.smooth={};for(const k of UP)this.smooth[k]=P[k].slice();for(const k of J1)this.smooth[k]=P[k];}
     const a=1-Math.exp(-dt*(this.v>3?22:11)); for(const k of UP)for(let i=0;i<3;i++){this.smooth[k][i]+=(P[k][i]-this.smooth[k][i])*a;P[k][i]=this.smooth[k][i];} for(const k of J1){this.smooth[k]+=(P[k]-this.smooth[k])*a;P[k]=this.smooth[k];}
-    if(this.fn) this.fn(P,t); applyPose(rig,P); if(this.post) this.post(rig.userData,t); if(!this.free){ rig.position.set(this.x,this.y,this.z); rig.rotation.set(this.tilt[0],this.yaw,this.tilt[1]); }
+    if(this.mv) this.mv(P,t); if(this.fn) this.fn(P,t); applyPose(rig,P); if(this.post) this.post(rig.userData,t); if(!this.free){ rig.position.set(this.x,this.y+(this.hop||0),this.z); if(this.lean) rig.quaternion.setFromEuler(LE.set(this.lean,this.yaw,0,'YXZ')); else rig.rotation.set(this.tilt[0],this.yaw,this.tilt[1]); }
     let e=this.face; if(this.sleepy){ e='b'; } else if(this.talk>0){ e=S(t*17+this.seed)>-0.1?(this.shout?'o':'t'):this.face; } else if(((t+this.seed*3)%3.7)<0.12) e='b'; setFace(rig,e);
     this.light(dt); }
   light(dt){ const [s,b]=this.lit||lightAt(this.x,this.y+1,this.z); const k=1-Math.exp(-dt*8); this.L[0]=lerp(this.L[0],s,k); this.L[1]=lerp(this.L[1],b,k); for(const m of this.rig.userData.mats){m.uniforms.uS.value=this.L[0];m.uniforms.uB.value=this.L[1];} }

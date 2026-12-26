@@ -1,9 +1,9 @@
 // The jobs: phones, rolls, the tower of boxes and the parking lot. Each is a small game of its own, used by the story and again in free roam.
 import * as THREE from 'three';
-import {C,FY,PI} from './ctx.js';
-import {D,beat,put,hide,ticket,tip} from './director.js';
-import {dyn,litAt,makeCar,makeBag,makePhone,makeRoll,makeShoe,makeBasket,makeFood,makeGoose} from './props.js';
-import {clamp,clamp01,lerp,smooth,angDiff,hash} from './core.js';
+import {C,FY,PI} from './ctx.js?v=7a9d0426';
+import {D,beat,put,hide,ticket,tip} from './director.js?v=7a9d0426';
+import {dyn,litAt,makeCar,makeBag,makePhone,makeRoll,makeShoe,makeBasket,makeFood,makeGoose} from './props.js?v=7a9d0426';
+import {clamp,clamp01,lerp,smooth,angDiff,hash} from './core.js?v=7a9d0426';
 let S,P1,X,fx; const $=id=>document.getElementById(id); export const J={bite:null}; C.J=J;
 const rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.floor(Math.random()*a.length)], port=()=>innerHeight>innerWidth;
 
@@ -26,16 +26,23 @@ export function* pullOut(m,x,box){ yield ()=>!J.lane; J.lane=m; if(box) box.on=f
 
 // ---------- Gerald ----------
 const GO=J.goose={x:30.6,z:12.6,yaw:0.4,st:'off',cd:0,t:0,d:0,v:0,home:[30.7,12.5]};
-export const goose=on=>{ GO.st=on?'idle':'off'; GO.x=GO.home[0]; GO.z=GO.home[1]; GO.cd=1; GO.v=0; GO.g.visible=!!on; };
-function tickGoose(dt,t){ const G=GO,U=G.g.userData; if(G.st==='off'){ G.g.visible=false; return; } G.g.visible=S.area==='main'; G.t-=dt; G.cd-=dt; const dx=P1.x-G.x,dz=P1.z-G.z,d=Math.hypot(dx,dz); let want=0,wy=G.yaw,low=0,flap=0,jaw=0; const food=S.held&&S.ctl&&P1.z<17.0;
+// what a boot, a bumper or a flying chair does to Gerald
+C.gooseT=()=>GO.st!=='off'&&GO.st!=='fly'&&GO.st!=='held'&&GO.g.visible?[GO.x,GO.z,FY,{goose:1,x:GO.x,z:GO.z,y:FY}]:null; const fl=(vx,vy,vz)=>{ Object.assign(GO,{st:'fly',vx,vy,vz,y:Math.max(GO.y||0,0.05)}); fx.honk(1); for(let i=0;i<16;i++) C.PH.emit(GO.x,FY+0.6,GO.z,rnd(-2,2),rnd(0.5,3),rnd(-2,2),rnd(0.8,1.6),0.05,[1.25,1.25,1.2],1,2); };
+C.gooseHit=(yaw,m)=>{ const k=m==='kick'?10:m==='drop'?14:m==='upper'?5:6; C.fxPow(GO.x,FY+0.6,GO.z,1.1); fx.punch(0.8); S.stop=0.05; fl(Math.sin(yaw)*k,m==='upper'?9:5,Math.cos(yaw)*k); C.stat?.('goose',m); };
+C.gooseThrow=o=>{ if(!C.gooseT()||Math.hypot(o.x-GO.x,o.z-GO.z)>0.5||o.y>FY+1.1) return false; fl(o.vx*0.6,4,o.vz*0.6); C.stat?.('goose','hit'); return true; };
+C.gooseCar=c=>{ if(!C.gooseT()) return; for(const q of c.cyl) if(Math.hypot(q.x-GO.x,q.z-GO.z)<1.3){ fl(c.vx*0.8,5.5,c.vz*0.8); C.stat?.('goose','car'); return; } };
+export const goose=on=>{ GO.y=0; GO.spin=0; GO.st=on?'idle':'off'; GO.x=GO.home[0]; GO.z=GO.home[1]; GO.cd=1; GO.v=0; GO.g.visible=!!on; };
+function tickGoose(dt,t){ const G=GO,U=G.g.userData; if(G.st==='off'){ G.g.visible=false; return; } G.g.visible=S.area==='main'; G.t-=dt; G.cd-=dt; const dx=P1.x-G.x,dz=P1.z-G.z,d=Math.hypot(dx,dz); let want=0,wy=G.yaw,low=0,flap=0,jaw=0; const food=S.held&&(S.held.kind!=='stuff'||['rib','salmon'].includes(C.T?.hand?.k))&&S.ctl&&P1.z<17.0;
   if(G.st==='idle'){ if(G.t<=0){ G.t=rnd(1.2,3); G.wy=rnd(-PI,PI); G.w=Math.random()<0.6?0.5:0; } wy=d<7&&S.ctl?Math.atan2(dx,dz):G.wy??G.yaw; want=d<7?0:G.w||0; low=0.25+0.25*Math.sin(t*0.9); const hx=G.home[0]-G.x,hz=G.home[1]-G.z; if(Math.hypot(hx,hz)>1.6){ wy=Math.atan2(hx,hz); want=0.9; } if(food&&d<6.8&&G.cd<=0){ G.st='warn'; G.t=0.65; fx.honk(1); } }
   else if(G.st==='warn'){ wy=Math.atan2(dx,dz); flap=1; jaw=1; if(G.t<=0){ G.st='chase'; G.t=6; G.hk=0.5; } }
   else if(G.st==='chase'){ wy=Math.atan2(dx,dz); want=4.0; low=1; flap=0.6; jaw=0.7; G.hk-=dt; if(G.hk<=0){ G.hk=rnd(0.7,1.3); fx.honk(clamp(1.2-d/9,0.25,1)); } if(d<0.86&&S.ctl){ G.st='smug'; G.t=1.6; G.cd=8; fx.honk(1); fx.chomp(0.6); C.shake(0.5); S.knock=[dx/d*4.2,dz/d*4.2]; S.stun=0.28; for(let i=0;i<14;i++) C.PH.emit((G.x+P1.x)/2,FY+1.0,(G.z+P1.z)/2,rnd(-1.6,1.6),rnd(0.8,2.6),rnd(-1.6,1.6),1.6,0.06,[0.92,0.90,0.84],1,2.4); J.bite?.(); } if(!food||d>10||G.t<=0){ G.st='home'; G.cd=3.5; } }
   else if(G.st==='smug'){ jaw=0.4; low=0.1; flap=0.3; if(G.t<=0) G.st='home'; }
   else if(G.st==='home'){ const hx=G.home[0]-G.x,hz=G.home[1]-G.z; wy=Math.atan2(hx,hz); want=1.5; if(Math.hypot(hx,hz)<0.5) G.st='idle'; if(food&&d<4.2&&G.cd<=0){ G.st='warn'; G.t=0.5; fx.honk(1); } }
+  else if(G.st==='held'||G.st==='fly'){ flap=1; jaw=G.st==='held'?0.5+0.5*Math.sin(t*9):1; if(G.st==='held'){ G.x=P1.x+Math.sin(P1.yaw)*0.5; G.z=P1.z+Math.cos(P1.yaw)*0.5; G.y=P1.y-FY+0.62; G.yaw=P1.yaw; G.hk=(G.hk||1)-dt; if(G.hk<=0){ G.hk=rnd(0.6,1.4); fx.honk(0.8); C.PH.emit(G.x,FY+G.y+0.5,G.z,rnd(-1,1),1,rnd(-1,1),1.4,0.05,[1.2,1.2,1.15],1,1.5); } } else { G.vy-=13*dt; G.x+=G.vx*dt; G.z+=G.vz*dt; G.y+=G.vy*dt; G.spin=(G.spin||0)+dt*9; const p={x:G.x,z:G.z,y:FY+G.y}; C.pushOut(p,0.3); if(Math.hypot(p.x-G.x,p.z-G.z)>0.005){ G.vx*=-0.4; G.vz*=-0.4; fx.slam?.(0.4); } G.x=p.x; G.z=p.z; for(const n in X){ const a=X[n]; if(a!==P1&&a.shown&&!a.free&&Math.hypot(a.x-G.x,a.z-G.z)<0.7&&G.y<1.6&&Math.hypot(G.vx,G.vz)>3){ C.fxPow(a.x,a.y+1.2,a.z,1); fx.punch(0.8); C.bst(a).hp-=1; C.launch(a,G.vx*0.5,3,G.vz*0.5,{by:'gabe'}); G.vx*=-0.3; G.vz*=-0.3; } } if(G.y<=0){ G.y=0; G.spin=0; G.st='mad'; G.t=9; fx.honk(1); } } }
+  else if(G.st==='mad'){ wy=Math.atan2(dx,dz); want=4.7; low=1; flap=1; jaw=0.7; G.hk=(G.hk||0)-dt; if(G.hk<=0){ G.hk=rnd(0.4,0.8); fx.honk(clamp(1.2-d/10,0.25,1)); } if(d<0.86&&S.ctl&&!P1.free&&!S.drive){ G.st='smug'; G.t=1.4; fx.chomp(0.8); C.hitGabe?.(null,Math.atan2(dx,dz),1); } if(G.t<=0||S.drive) G.st='home'; }
   else if(G.st==='show'){ wy=G.sy??G.yaw; low=G.low||0; flap=G.fl||0; jaw=G.jw||0; }
-  G.yaw+=clamp(angDiff(G.yaw,wy),-7*dt,7*dt); G.v+=clamp(want-G.v,-12*dt,9*dt); const p={x:G.x+Math.sin(G.yaw)*G.v*dt,z:G.z+Math.cos(G.yaw)*G.v*dt}; C.pushOut(p,0.30); G.x=p.x; G.z=clamp(p.z,3,16.6); G.d+=G.v*dt*5.2; U.low=lerp(U.low||0,low,1-Math.exp(-dt*8)); U.fl=lerp(U.fl||0,flap,1-Math.exp(-dt*9)); U.jw=lerp(U.jw||0,jaw,1-Math.exp(-dt*14)); const s=Math.sin(G.d);
-  G.g.position.set(G.x,FY,G.z); G.g.rotation.y=G.yaw; U.legs[0].rotation.x=s*0.75*clamp01(G.v); U.legs[1].rotation.x=-s*0.75*clamp01(G.v); U.body.position.y=0.42+0.025*Math.abs(Math.cos(G.d))*clamp01(G.v); U.body.rotation.z=0.09*s*clamp01(G.v); U.body.rotation.x=0.10*U.low; U.neck.rotation.x=0.10+U.low*1.05+0.05*Math.sin(t*2.1); U.jaw.rotation.x=U.jw*0.5; for(const [i,w] of U.wings.entries()){ const k=i?-1:1; w.rotation.z=k*(0.06+U.fl*(1.15+0.55*Math.sin(t*22))); } litAt(G.g,0.5); }
+  G.yaw+=clamp(angDiff(G.yaw,wy),-7*dt,7*dt); G.v+=clamp(want-G.v,-12*dt,9*dt); const p={x:G.x+Math.sin(G.yaw)*G.v*dt,z:G.z+Math.cos(G.yaw)*G.v*dt}; C.pushOut(p,0.30); if(G.st!=='held'&&G.st!=='fly'){ G.x=p.x; G.z=C.B?.on?p.z:clamp(p.z,3,16.6); } G.d+=G.v*dt*5.2; U.low=lerp(U.low||0,low,1-Math.exp(-dt*8)); U.fl=lerp(U.fl||0,flap,1-Math.exp(-dt*9)); U.jw=lerp(U.jw||0,jaw,1-Math.exp(-dt*14)); const s=Math.sin(G.d);
+  G.g.position.set(G.x,FY+(G.y||0),G.z); G.g.rotation.set(G.spin||0,G.yaw,0,'YXZ'); U.legs[0].rotation.x=s*0.75*clamp01(G.v); U.legs[1].rotation.x=-s*0.75*clamp01(G.v); U.body.position.y=0.42+0.025*Math.abs(Math.cos(G.d))*clamp01(G.v); U.body.rotation.z=0.09*s*clamp01(G.v); U.body.rotation.x=0.10*U.low; U.neck.rotation.x=0.10+U.low*1.05+0.05*Math.sin(t*2.1); U.jaw.rotation.x=U.jw*0.5; for(const [i,w] of U.wings.entries()){ const k=i?-1:1; w.rotation.z=k*(0.06+U.fl*(1.15+0.55*Math.sin(t*22))); } litAt(G.g,0.5); }
 
 // ---------- phones ----------
 const PAL={b:'#d9913f',h:'#ffd9a0',B:'#9a5b26',l:'#5fa83a',L:'#3f7a2a',t:'#c9382c',c:'#f0b93a',m:'#6a3a20',M:'#8a4c2a',w:'#f7f0de',o:'#ee8a4a',p:'#f7b48c',y:'#f7dd55',g:'#cfe3ea',s:'#8d979d',k:'#2a1c12',r:'#b3261e'};

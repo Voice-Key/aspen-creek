@@ -1,7 +1,7 @@
 // Sky, clouds, stars, the skyline past the parking lot, and time of day.
 import * as THREE from 'three';
-import {LU} from './world.js';
-import {hash,lerp} from './core.js';
+import {LU} from './world.js?v=7a9d0426';
+import {hash,lerp} from './core.js?v=7a9d0426';
 const FY=14;
 export function makeSky(scene){
   const skyU={uTop:{value:new THREE.Color()},uHor:{value:new THREE.Color()},uSun:{value:new THREE.Vector3()},uGlow:{value:0},uGlowC:{value:new THREE.Color(1,0.72,0.45)}};

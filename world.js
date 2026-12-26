@@ -1,6 +1,6 @@
 // Voxel grid, light (sky + block BFS), chunk mesher with AO + smooth light, shared shaders.
 import * as THREE from 'three';
-import {layer} from './tex.js';
+import {layer} from './tex.js?v=7a9d0426';
 
 export const W=120,H=34,D=84;
 export const grid=new Uint8Array(W*H*D);

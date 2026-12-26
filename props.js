@@ -1,11 +1,11 @@
 // Moving objects: cars, bags, the bottle, signs, holes between restaurants.
 import * as THREE from 'three';
-import {C,FY,PI} from './ctx.js';
-import {boxGeo} from './models.js';
-import {entityMaterial,lightAt} from './world.js';
-import {faces,custom,sign,PAINT} from './map.js';
-import {merge} from './gator.js';
-import {rng,lerp} from './core.js';
+import {C,FY,PI} from './ctx.js?v=7a9d0426';
+import {boxGeo} from './models.js?v=7a9d0426';
+import {entityMaterial,lightAt} from './world.js?v=7a9d0426';
+import {faces,custom,sign,PAINT} from './map.js?v=7a9d0426';
+import {merge} from './gator.js?v=7a9d0426';
+import {rng,lerp} from './core.js?v=7a9d0426';
 export function dyn(list,o={}){ // several textured boxes merged into one lit mesh: [w,h,d,x,yCentre,z,mat,faceOverrides,rx,ry,rz]
   const m=entityMaterial(C.atlas,{emit:o.emit||0,transparent:!!o.alpha,side:o.side}); if(o.alpha){m.uniforms.uAlpha.value=o.alpha;m.depthWrite=false;}
   const mesh=new THREE.Mesh(merge(list.map(([w,h,d,x,y,z,mat,ov,rx=0,ry=0,rz=0])=>{const g=boxGeo(w,h,d,faces(mat,w,h,d,ov||{}));if(rz)g.rotateZ(rz);if(rx)g.rotateX(rx);if(ry)g.rotateY(ry);g.translate(x,y,z);return g;})),m); if(!o.alpha&&!o.emit) mesh.layers.enable(1); return mesh; }

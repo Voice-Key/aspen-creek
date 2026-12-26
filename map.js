@@ -1,8 +1,8 @@
 // Aspen Creek: exterior lot, To Go lobby + station (photo 1), hallway, back room (photo 5), Expo (photos 2-4), cook line, secret dungeon.
-import {set,fill,get,addLight,B} from './world.js';
-import {rect,solid,brushed,fillNoise,pxText} from './tex.js';
-import {addSolid} from './models.js';
-import {hex,rng} from './core.js';
+import {set,fill,get,addLight,B} from './world.js?v=7a9d0426';
+import {rect,solid,brushed,fillNoise,pxText} from './tex.js?v=7a9d0426';
+import {addSolid} from './models.js?v=7a9d0426';
+import {hex,rng} from './core.js?v=7a9d0426';
 export const FY=14;
 
 // ---------- material painters ----------
@@ -13,7 +13,7 @@ const PAINT={
   red:solid('#a3282a',0.08,12), redD:solid('#5c1f1c',0.12,13), blue:solid('#2f5ea8',0.08,14), green:solid('#2f6a3a',0.1,15), yellow:solid('#d7b13a',0.08,16),
   wire:(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='#2d5a39';for(let x=0;x<w;x+=3)g.fillRect(x,0,1,h);g.fillRect(0,0,w,1);g.fillRect(0,h-1,w,1);},
   wireC:(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='#b9bcbf';for(let x=0;x<w;x+=3)g.fillRect(x,0,1,h);g.fillRect(0,0,w,1);g.fillRect(0,h-1,w,1);},
-  rubber:solid('#1a1a1a',0.15,17), plateW:solid('#f2f1ec',0.03,18), heat:(g,w,h)=>{g.fillStyle='#ffb347';g.fillRect(0,0,w,h);g.fillStyle='#fff1c9';g.fillRect(0,Math.floor(h/2),w,1);},
+  zip:solid('#1a1a1c',0.10,71), babySkin:solid('#f1c9a5',0.04,72), rubber:solid('#1a1a1a',0.15,17), plateW:solid('#f2f1ec',0.03,18), heat:(g,w,h)=>{g.fillStyle='#ffb347';g.fillRect(0,0,w,h);g.fillStyle='#fff1c9';g.fillRect(0,Math.floor(h/2),w,1);},
   grill:(g,w,h)=>{fillNoise(g,w,h,'#2b2b2b',0.2,19);g.fillStyle='#444';for(let x=0;x<w;x+=2)g.fillRect(x,0,1,h);},
   oil:solid('#b8862a',0.12,20), glassD:solid('#2d3a40',0.05,21), screen:(g,w,h)=>{g.fillStyle='#1d2a3a';g.fillRect(0,0,w,h);}, wood:solid('#9a7246',0.1,22),
   brass:solid('#b08a3a',0.1,23), chain:(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='#555';for(let y=0;y<h;y+=3)g.fillRect(0,y,w,2);}, moss:solid('#4f6e33',0.2,24),
@@ -49,6 +49,8 @@ export function buildMap(statics){
   fill(4,FY-1,1,100,FY-1,13,'asphalt'); fill(4,FY-1,14,100,FY-1,16,'sidewalk');
   for(let x=8;x<=96;x+=4){ for(let z=4;z<=8;z++) set(x,FY-1,z,'line'); } for(let x=6;x<=98;x++) set(x,FY-1,9,'line');
   for(let x=8;x<=96;x+=4){ for(let z=10;z<=12;z++) if(x<12||x>20) set(x,FY-1,z,'line'); }
+  // the back lot: everything east of the building, joined to the front lot by the drive-through lane
+  fill(93,FY-1,1,117,FY-1,56,'asphalt'); fill(93,FY-1,17,94,FY-1,56,'sidewalk'); for(let z=20;z<=52;z+=4) for(let x=112;x<=116;x++) set(x,FY-1,z,'line'); for(let x=98;x<=109;x++) if(x!==103&&x!==104) set(x,FY-1,55,'line'); for(let z=49;z<=54;z++){ set(100,FY-1,z,'line'); set(107,FY-1,z,'line'); } for(let x=100;x<=107;x++) set(x,FY-1,49,'line'); for(let z=2;z<=12;z+=1) if(z%3) set(101,FY-1,z,'line');
   // ===== building envelope =====
   fill(8,FY-1,17,92,FY-1,56,'concrete'); fill(8,FY,17,92,FY+5,56,'brick');
   // exterior facade
@@ -89,6 +91,7 @@ export function buildMap(statics){
   // hood over cook line
   fill(36,FY+3,20,79,FY+3,21,'steel');
   fill(81,FY,29,86,FY+2,30,0); fill(82,FY-1,29,86,FY-1,30,'concrete');
+  fill(87,FY,29,92,FY+2,30,0); fill(87,FY-1,29,92,FY-1,30,'concrete'); // out the back
   fill(51,FY,34,52,FY+2,34,0); fill(51,FY,34,52,FY+2,34,'darkwood');
   // ceiling lights
   const lights=[[12,21],[19,21],[13,28],[19,28],[13,33],[20,33],[27,30],[32,30],[29,38],[38,30],[44,30],[50,30],[56,30],[62,30],[68,30],[74,30],[40,23],[48,23],[56,23],[64,23],[72,23]];
@@ -96,14 +99,14 @@ export function buildMap(statics){
 
   // ===== exterior scenery =====
   const tree=(x,z,h=5)=>{for(let y=FY;y<FY+h;y++)set(x,y,z,'log'); for(let dy=-2;dy<=1;dy++)for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++){ const r=Math.abs(dx)+Math.abs(dz)+(dy>0?1:0); if(r>3||(dy===1&&r>1))continue; if((Math.abs(dx)===2&&Math.abs(dz)===2))continue; const X=x+dx,Y=FY+h-1+dy,Z=z+dz; if(get(X,Y,Z)===0)set(X,Y,Z,'leaves'); }};
-  for(const [x,z,h] of [[2,3,5],[2,10,6],[1,16,5],[103,3,6],[104,10,5],[106,16,6],[110,6,5],[112,13,6],[96,20,5],[98,26,6],[3,24,6],[2,30,5],[115,24,5],[30,-1,0]]) if(h)tree(x,z,h);
+  for(const [x,z,h] of [[2,3,5],[2,10,6],[1,16,5],[3,24,6],[2,30,5],[30,-1,0]]) if(h)tree(x,z,h);
   for(let x=5;x<=100;x+=1){ if(x%9===0) set(x,FY,0,'leaves'); }
   buildWalkinBlocks(); buildLairBlocks(); buildSwampBlocks();
   // ===== PROPS =====
   buildWalkin(); buildLair(); buildLobby(); buildToGo(); buildHall(); buildBackRoom(); buildExpo(); buildDungeon(); buildExterior();
   // dungeon lights
   for(const [x,y,z,w] of POI.torchList) addLight(x+(w==='w'?0.4:w==='e'?-0.4:0),y,z+(w==='n'?0.4:w==='s'?-0.4:0),14);
-  for(const L of POI.lamps) addLight(L[0],L[1],L[2],15);
+  for(const L of POI.lamps) addLight(L[0],L[1],L[2],15); addLight(93.6,FY+2,40,9); addLight(87,FY+2,29.6,11); addLight(93.8,FY+2,29.8,12);
   addLight(56.5,FY+2,26.6,10); addLight(66.5,FY+2,26.6,10); addLight(46.5,FY+2,26.6,10); // heat lamps glow
 }
 
@@ -339,7 +342,7 @@ function buildExterior(){
     g(0,0.25,0,1.8,0.6,4.0,col); g(0,0.85,-0.2,1.6,0.55,2.2,col,{f:{pz:custom('wsF',13,4,PAINT.glassD),nz:custom('wsB',13,4,PAINT.glassD),px:custom('wsS',18,4,(g2,w,h)=>{PAINT.glassD(g2,w,h);g2.fillStyle='#555';g2.fillRect(9,0,1,h);}),nx:custom('wsS',18,4,PAINT.glassD)}});
     for(const [a,b] of [[-0.8,1.3],[0.8,1.3],[-0.8,-1.3],[0.8,-1.3]]) g(a,0,b,0.3,0.55,0.62,'tire');
     g(0,0.45,2.01,1.5,0.15,0.02,'lampHead'); addSolid(x-1.2,z-2.2,x+1.2,z+2.2,FY,FY+1.4,'car'); };
-  car(18,6.5,0,'carGray'); car(66,6.5,0,'carBlue'); car(62,6.5,Math.PI,'carWhite'); car(74,10.8,Math.PI,'carGray'); 
+  buildBackLot();
   // lit dining windows + sconces along the facade
   for(let x=27;x<=88;x+=6){ if(Math.abs(x+1-50)<4) continue; const cx=x+1.5;
     box(cx,FY+0.9,16.94,2.6,1.6,0.08,'black',{f:{nz:custom('fwin',42,26,(g,w,h)=>{g.fillStyle='#1d1612';g.fillRect(0,0,w,h);g.fillStyle='#e8b86a';g.fillRect(2,2,w-4,h-4);g.fillStyle='#f6d9a0';g.fillRect(3,3,8,h-6);g.fillStyle='#1d1612';g.fillRect(w/2-1,2,2,h-4);g.fillRect(2,h/2-1,w-4,2);g.fillStyle='#a8743a';g.fillRect(2,h-6,w-4,3);})},emis:[0,0,0,0,0,1]});
@@ -353,6 +356,34 @@ function buildExterior(){
 
 // ===== the walk-in: sits behind To Go, door on the back room's west wall (same spot as the episodes, sized up for a fight) =====
 export const WALKIN={x0:13,x1:25,z0:38,z1:47,door:[25.5,39]};
+// ===== the back lot: dumpsters, a hoop, a ramp nobody approved, and one very small door =====
+export const YARD={ramp:{x0:103.6,x1:107.4,z0:24,z1:31,h:1.55},hoop:{x:103.75,z:55.1,y:3.05},potty:{x:97.2,z:53.6},ladder:{x:93.35,z:24.5},goblin:{x:93,z:33},roof:6,shack:{x:60,z:44}};
+function buildBackLot(){
+  // chain-link fence round the edge
+  const link=custom('chainlink',36,20,(g,w,h)=>{ g.clearRect(0,0,w,h); g.fillStyle='#9aa3a8'; for(let y=0;y<h;y++)for(let x=0;x<w;x++) if((x+y)%6===0||(x-y+600)%6===0) g.fillRect(x,y,1,1); g.fillStyle='#c4cbd0'; g.fillRect(0,0,w,1); g.fillRect(0,h-1,w,1); });
+  const post=(x,z)=>box(x,FY,z,0.1,2.1,0.1,'pole'); for(let z=2;z<=56;z+=4){ post(117.9,z); if(z<56) box(117.9,FY+0.1,z+2,0.02,1.9,4,'steelD',{f:{px:link,nx:link}}); } for(let x=94;x<=117;x+=4){ post(x,56.9); if(x<116) box(x+2,FY+0.1,56.9,4,1.9,0.02,'steelD',{f:{pz:link,nz:link}}); }
+  addSolid(117.8,1,118.4,57,FY,FY+2.2,'fence'); addSolid(93,56.8,118,57.4,FY,FY+2.2,'fence');
+  // dumpsters
+  for(const [z,c] of [[41.5,'green'],[45,'blue']]){ box(95.1,FY+0.12,z,1.9,1.25,2.9,c,{solid:'dump'}); box(95.1,FY+1.37,z,2.0,0.08,3.0,'blackP'); box(95.1,FY+1.45,z,0.5,0.05,0.12,'steelD'); for(const s of [-1,1]) box(95.1+0.99*0+1.0,FY+0.7,z+s*0.9,0.1,0.12,0.5,'steelD'); for(const a of [-0.7,0.7])for(const b of [-1.2,1.2]) box(95.1+a,FY,z+b,0.16,0.14,0.16,'rubber'); }
+  // the ramp
+  { const R=YARD.ramp,n=14,dz=(R.z1-R.z0)/n; for(let i=0;i<n;i++) box((R.x0+R.x1)/2,FY,R.z0+dz*(i+0.5),R.x1-R.x0,R.h*(i+0.5)/n,dz+0.01,'wood',{f:{py:custom('rampT',30,4,(g,w,h)=>{PAINT.wood(g,w,h);g.fillStyle='#e0b13a';g.fillRect(0,0,3,h);g.fillRect(w-3,0,3,h);})}}); box((R.x0+R.x1)/2,FY,R.z1+0.03,R.x1-R.x0,R.h,0.08,'darkwood',{f:{pz:sign('rampsign',38,15,signPaint([{t:'NOT',size:5},{t:'APPROVED',size:5}],'#e0b13a','#1d1a12','#1d1a12'))}}); }
+  // hoop
+  { const H=YARD.hoop; box(H.x,FY,H.z+1.1,0.18,3.5,0.18,'pole',{solid:'hoop'}); box(H.x,FY+3.2,H.z+0.75,0.12,0.12,0.7,'pole'); box(H.x,FY+2.95,H.z+0.42,1.75,1.1,0.06,'white',{f:{nz:sign('backboard',29,18,(g,w,h)=>{g.fillStyle='#f2f1ea';g.fillRect(0,0,w,h);g.fillStyle='#b3402c';g.fillRect(0,0,w,1);g.fillRect(0,h-1,w,1);g.fillRect(0,0,1,h);g.fillRect(w-1,0,1,h);g.fillRect(9,7,11,1);g.fillRect(9,14,11,1);g.fillRect(9,7,1,8);g.fillRect(19,7,1,8);})}}); for(const [a,b,w,d] of [[0,-0.27,0.6,0.05],[0,0.27,0.6,0.05],[-0.28,0,0.05,0.55],[0.28,0,0.05,0.55]]) box(H.x+a,FY+H.y,H.z+b,w,0.05,d,'orange'); for(const [a,b] of [[-0.2,-0.2],[0.2,-0.2],[-0.2,0.2],[0.2,0.2],[0,-0.24],[0,0.24],[-0.24,0],[0.24,0]]) box(H.x+a*0.9,FY+H.y-0.42,H.z+b*0.9,0.03,0.42,0.03,'white'); }
+  // porta-potty
+  { const T=YARD.potty; box(T.x,FY,T.z,1.5,2.5,1.5,'blue',{solid:'potty',f:{nz:custom('pottyF',25,42,(g,w,h)=>{PAINT.blue(g,w,h);g.fillStyle='#24497f';g.fillRect(4,4,17,36);g.fillStyle='#3a6cb8';g.fillRect(5,5,15,34);g.fillStyle='#16305a';for(let y=8;y<13;y+=2)g.fillRect(8,y,9,1);g.fillStyle='#d8dde2';g.fillRect(17,22,2,3);g.fillStyle='#5fbf4a';g.fillRect(16,18,4,2);})}}); box(T.x,FY+2.5,T.z,1.6,0.14,1.6,'white'); box(T.x+0.5,FY+2.64,T.z+0.4,0.14,0.4,0.14,'white'); }
+  // ladder up to the roof
+  { const L=YARD.ladder; for(const s of [-0.28,0.28]) box(L.x-0.1,FY,L.z+s,0.07,6.9,0.07,'steel'); for(let y=0.35;y<6.7;y+=0.38) box(L.x-0.1,FY+y,L.z,0.06,0.05,0.56,'steel'); }
+  // back door
+  box(93.1,FY+3.02,30,0.2,0.12,2.3,'black'); box(93.12,FY+3.2,30,0.14,0.42,1.3,'red',{f:{px:sign('exitS',26,8,signPaint([{t:'STAFF',size:6}],'#7d1f1a','#f6ead0'))},emis:[1,0,0,0,0,0]}); box(80.93,FY+3.05,30,0.1,0.4,1.2,'red',{f:{nx:sign('exitN',24,8,signPaint([{t:'EXIT',size:6}],'#7d1f1a','#ffe9c0'))},emis:[0,1,0,0,0,0]});
+  // the small door
+  { const D=YARD.goblin; box(D.x+0.05,FY,D.z,0.1,0.95,0.7,'darkwood',{f:{px:custom('gobdoor',12,16,(g,w,h)=>{PAINT.darkwood(g,w,h);g.fillStyle='#1a100a';g.fillRect(0,0,w,1);g.fillRect(0,0,1,h);g.fillRect(w-1,0,1,h);g.fillStyle='#2f5a2a';g.fillRect(2,2,w-4,h-3);g.fillStyle='#244720';g.fillRect(5,2,1,h-3);g.fillStyle='#e0b13a';g.fillRect(9,8,1,2);g.fillStyle='#120c08';g.fillRect(3,4,6,2);})}}); box(D.x+0.35,FY,D.z,0.5,0.02,0.7,'red'); }
+  // pallets, crates, a bench by the back wall
+  for(const [x,z,n] of [[94.6,37.5,3],[94.5,26.9,2]]) for(let i=0;i<n;i++) box(x,FY+i*0.16,z,1.2,0.13,1.2,'wood',{solid:i===n-1?'pallet':undefined}); box(94.4,FY+0.42,20.6,0.5,0.1,2.2,'wood'); for(const s of [-0.9,0.9]) box(94.4,FY,20.6+s,0.4,0.42,0.1,'black'); addSolid(94.1,19.5,94.7,21.7,FY,FY+0.5,'bench');
+  for(const [x,z] of [[109.5,18],[109.5,46],[96,33]]){ box(x,FY,z,0.2,4.2,0.2,'pole',{solid:'lamp'}); box(x,FY+4.2,z,0.9,0.12,0.35,'pole'); box(x,FY+4.12,z,0.6,0.08,0.25,'lampHead',{emis:true}); POI.lamps.push([x,FY+3,z]); }
+  // up on the roof: Weston's place
+  { const r=FY+6,W=YARD.shack; box(W.x,r,W.z,1.7,1.05,1.7,'redD',{solid:'dog',f:{nz:custom('dogF',28,17,(g,w,h)=>{PAINT.redD(g,w,h);g.fillStyle='#120b08';g.fillRect(8,3,12,14);g.fillRect(9,2,10,1);})}}); box(W.x,r+1.05,W.z,1.9,0.14,1.0,'darkwood',{}); box(W.x,r+1.19,W.z,1.4,0.14,1.0,'darkwood'); box(W.x,r+1.33,W.z,0.7,0.14,1.0,'darkwood'); box(W.x,r+0.86,W.z-0.87,0.9,0.18,0.03,'white',{f:{nz:sign('wdog',18,4,signPaint([{t:'WESTON',size:4}],'#efe6cf','#3a1d12'))}}); box(W.x+1.7,r,W.z-0.9,0.5,0.14,0.5,'steel'); box(W.x+1.7,r+0.14,W.z-0.9,0.36,0.05,0.36,'food');
+    for(const [x,z] of [[30,30],[74,28],[44,50]]){ box(x,r,z,2.6,1.3,2.0,'steel',{solid:'ac'}); box(x,r+1.3,z,1.4,0.1,1.4,'blackP'); for(let i=0;i<4;i++) box(x,r+0.25+i*0.25,z-1.02,2.2,0.08,0.05,'blackP'); } }
+}
 function buildWalkinBlocks(){
   fill(12,FY-1,37,25,FY+4,47,'coolwall'); fill(12,FY,37,25,FY,47,'coolwallf');
   for(let z=35;z<=36;z++) fill(25,FY,z,25,FY+3,z,'coolwall');

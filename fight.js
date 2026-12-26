@@ -1,13 +1,13 @@
 // Biscuit the alligator: how he moves and feels, and the walk-in fight.
 import * as THREE from 'three';
-import {C,FY,PI} from './ctx.js';
-import {makeGator,poseGator} from './gator.js';
-import {makeRig,applyPose,setFace} from './actors.js';
-import {gaitPose,GAITS} from './gait.js';
-import {lightAt} from './world.js';
-import {D,line,cine,endCine,beat,put,hide,walk,faceShot,near} from './director.js';
-import {makeRack,makeSteak,makeIce,makeBoxP,makeTagFace,lit,litAt} from './props.js';
-import {clamp,clamp01,lerp,smooth,hash,angDiff} from './core.js';
+import {C,FY,PI} from './ctx.js?v=7a9d0426';
+import {makeGator,poseGator} from './gator.js?v=7a9d0426';
+import {makeRig,applyPose,setFace} from './actors.js?v=7a9d0426';
+import {gaitPose,GAITS} from './gait.js?v=7a9d0426';
+import {lightAt} from './world.js?v=7a9d0426';
+import {D,line,cine,endCine,beat,put,hide,walk,faceShot,near} from './director.js?v=7a9d0426';
+import {makeRack,makeSteak,makeIce,makeBoxP,makeTagFace,lit,litAt} from './props.js?v=7a9d0426';
+import {clamp,clamp01,lerp,smooth,hash,angDiff} from './core.js?v=7a9d0426';
 const S=C.S||{}; let g,JR,U; const JV={name:'jacob',x:0,z:0,scale:1.08,talk:0};
 const HIP=12*0.9375/16;
 export function initGator(){ const G=makeGator(C.atlas); C.scene.add(G); U=G.userData; g=C.gator={G,x:18.9,y:FY,z:42.5,yaw:1.2,v:0,step:0,mode:'off',rage:0.8,sad:0,snap:0,sn:null,snT:2.5,aim:0,hop:0,roll:0,bend:0,go:0,rider:false,chew:0,hit:0,st:'stalk',tm:1.5,tame:false,pet:0,light:0.62}; g.b=[C.blob(1.0,0.5),C.blob(0.7,0.38),C.blob(0.7,0.38)];

@@ -1,9 +1,9 @@
 // The alligator: an original blocky model with a chained tail, hinged jaw and splayed legs, all animated in code.
 import * as THREE from 'three';
-import {rect} from './tex.js';
-import {boxGeo} from './models.js';
-import {entityMaterial,lightAt} from './world.js';
-import {rng,clamp,lerp} from './core.js';
+import {rect} from './tex.js?v=7a9d0426';
+import {boxGeo} from './models.js?v=7a9d0426';
+import {entityMaterial,lightAt} from './world.js?v=7a9d0426';
+import {rng,clamp,lerp} from './core.js?v=7a9d0426';
 const S=Math.sin,q=1/16;
 const cols=(a,seed,extra)=>(g,w,h)=>{const r=rng(seed);for(let y=0;y<h;y++)for(let x=0;x<w;x++){g.fillStyle=a[r()*a.length|0];g.fillRect(x,y,1,1);}if(extra)extra(g,w,h,r);};
 const HIDE=['#4c5f2c','#54682f','#445628','#5c7034','#4a5b2a'],DARK=['#3a4a22','#33421e','#425326'],BELLY=['#d3c78f','#c9bc82','#dccf9a','#c2b57a'];

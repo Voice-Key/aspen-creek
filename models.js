@@ -1,8 +1,8 @@
 // Props (atlas boxes, merged statics), humanoid rig with procedural skins + expressions, baby, items, particles.
 import * as THREE from 'three';
-import {rect,atlasCanvas,fillNoise,solid,brushed,pxText} from './tex.js';
-import {lightAt,entityMaterial} from './world.js';
-import {hex,rng,clamp01,lerp,hash} from './core.js';
+import {rect,atlasCanvas,fillNoise,solid,brushed,pxText} from './tex.js?v=7a9d0426';
+import {lightAt,entityMaterial} from './world.js?v=7a9d0426';
+import {hex,rng,clamp01,lerp,hash} from './core.js?v=7a9d0426';
 
 // ---------- generic box with per-face rects ----------
 // face order: px,nx,py,ny,pz,nz ; rects {u0,v0,u1,v1}
